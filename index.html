@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>链队列算法填空小游戏</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(180deg, #f4f7fb 0%, #eaf0ff 100%);
+      color: #1f2937;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+    body {
+      -webkit-text-size-adjust: 100%;
+      user-select: none;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 10px 10px calc(18px + env(safe-area-inset-bottom));
+    }
+    .title {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      margin-bottom: 12px;
+    }
+    .title h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      line-height: 1.4;
+    }
+    .title p {
+      margin: 6px 0;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    .layout {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel {
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    .subtitle {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    pre.code {
+      margin: 0;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #e5edf8;
+      overflow: auto;
+      line-height: 1.75;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .blank {
+      display: inline-block;
+      min-width: 120px;
+      max-width: 100%;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: #fff7cc;
+      color: #92400e;
+      border: 2px dashed #f59e0b;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: 0.2s;
+      margin: 2px 0;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .blank:active { transform: scale(0.98); }
+    .blank.active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .blank.filled {
+      background: #eefbf3;
+      border-style: solid;
+      border-color: #22c55e;
+      color: #166534;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 44vh;
+      overflow: auto;
+      padding-right: 2px;
+    }
+    .option {
+      background: #f8fafc;
+      border: 2px solid #dbe4f0;
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      line-height: 1.55;
+      transition: 0.2s;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .option:active {
+      transform: scale(0.98);
+      background: #eff6ff;
+    }
+    .option.used {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: #e5e7eb;
+    }
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.08);
+      min-height: 44px;
+    }
+    .primary { background: #2563eb; color: white; }
+    .warn { background: #f59e0b; color: white; }
+    .ghost { background: #e5e7eb; color: #111827; }
+    .tips {
+      margin-top: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 12px;
+      line-height: 1.75;
+      font-size: 13px;
+    }
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.7;
+      display: none;
+    }
+    .ok { background: #ecfdf5; color: #166534; border: 1px solid #86efac; }
+    .bad { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+    .score {
+      margin-top: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .legend .item {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    @media (min-width: 761px) {
+      .wrap { max-width: 980px; }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.2fr 0.95fr;
+        gap: 16px;
+      }
+      .btns { grid-template-columns: repeat(3, 1fr); }
+      .options { max-height: 560px; }
+      pre.code { font-size: 15px; }
+      .blank { min-width: 180px; font-size: 14px; }
+      .option { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">
+      <h1>链队列算法填空小游戏</h1>
+      <p>任务：下面是一段“约瑟夫环 / 报数出局”思想的链队列实现代码。请从右侧选项中选出 <strong>7 个正确代码片段</strong>，填入左侧空白处。</p>
+      <p>玩法：先点击左边某个空格，再点击右边代码选项进行填入。填完后点击“检查答案”。界面已按手机课堂操作进行了优化，按钮更大、布局更紧凑。</p>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <div class="subtitle">待补全代码</div>
+        <pre class="code">int findTheWinner(int n, int k)
+{//返回游戏的获胜者，本题链队的存储结构同2.9节给出的链表结构
+    struct ListNode* head = NULL;
+    struct ListNode* tail = NULL;
+    for (int i = 1; i &lt;= n; i++)
+    {
+        <span class="blank" data-id="1">① 点击填空</span>
+        node-&gt;val = i;
+        <span class="blank" data-id="2">② 点击填空</span>
+        if (!head)
+        {
+            head = node;
+            tail = node;
+        }
+        else
+        {
+            <span class="blank" data-id="3">③ 点击填空</span>
+            tail = tail-&gt;next;
+        }
+    }
+
+    while (head != tail)
+    {
+        for (int i = 1; i &lt; k; i++)
+        {
+            struct ListNode* node = head;
+            <span class="blank" data-id="4">④ 点击填空</span>
+            tail-&gt;next = node;
+            tail = tail-&gt;next;
+            <span class="blank" data-id="5">⑤ 点击填空</span>
+        }
+        struct ListNode* node = head;
+        <span class="blank" data-id="6">⑥ 点击填空</span>
+        free(node);
+    }
+    <span class="blank" data-id="7">⑦ 点击填空</span>
+    free(head);
+    return res;
+}</pre>
+      </div>
+
+      <div class="panel">
+        <div class="subtitle">代码选项区</div>
+        <div class="options" id="options"></div>
+
+        <div class="btns">
+          <button class="primary" id="checkBtn">检查答案</button>
+          <button class="warn" id="clearCurrentBtn">清空当前</button>
+          <button class="ghost" id="resetBtn">全部重置</button>
+        </div>
+
+        <div class="score" id="scoreText">当前进度：0 / 7</div>
+        <div class="status" id="statusBox"></div>
+
+        <div class="legend">
+          <div class="item"><strong>算法提示1：</strong>先建一个包含 1~n 的链队列。</div>
+          <div class="item"><strong>算法提示2：</strong>每轮先把前 k-1 个结点从队头移到队尾。</div>
+          <div class="item"><strong>算法提示3：</strong>第 k 个结点直接出队并释放。</div>
+          <div class="item"><strong>算法提示4：</strong>最后剩下的结点值就是获胜者编号。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const optionsData = [
+      { id: 'A', text: 'struct ListNode* node = (struct ListNode*)malloc(sizeof(struct ListNode));', correctFor: '1' },
+      { id: 'B', text: 'node->next = NULL;', correctFor: '2' },
+      { id: 'C', text: 'tail->next = node;', correctFor: '3' },
+      { id: 'D', text: 'head = head->next;', correctFor: '4' },
+      { id: 'E', text: 'tail->next = NULL;', correctFor: '5' },
+      { id: 'F', text: 'head = head->next;', correctFor: '6' },
+      { id: 'G', text: 'int res = head->val;', correctFor: '7' },
+      { id: 'H', text: 'struct ListNode* node = head->next;', correctFor: null },
+      { id: 'I', text: 'node->val = k;', correctFor: null },
+      { id: 'J', text: 'head = tail;', correctFor: null },
+      { id: 'K', text: 'tail = head->next;', correctFor: null },
+      { id: 'L', text: 'free(head);', correctFor: null },
+      { id: 'M', text: 'int res = tail->val;', correctFor: null },
+      { id: 'N', text: 'tail->next = head;', correctFor: null }
+    ];
+
+    const blanks = [...document.querySelectorAll('.blank')];
+    const optionsWrap = document.getElementById('options');
+    const checkBtn = document.getElementById('checkBtn');
+    const clearCurrentBtn = document.getElementById('clearCurrentBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusBox = document.getElementById('statusBox');
+    const scoreText = document.getElementById('scoreText');
+
+    let activeBlank = null;
+    const selectedMap = {};
+
+    function getOptionById(id) {
+      return optionsData.find(o => o.id === id);
+    }
+
+    function getBlankDefaultText(blankId) {
+      const labelMap = {
+        '1': '① 点击填空',
+        '2': '② 点击填空',
+        '3': '③ 点击填空',
+        '4': '④ 点击填空',
+        '5': '⑤ 点击填空',
+        '6': '⑥ 点击填空',
+        '7': '⑦ 点击填空'
+      };
+      return labelMap[blankId] || '点击填空';
+    }
+
+    function renderOptions() {
+      optionsWrap.innerHTML = '';
+      optionsData.forEach(opt => {
+        const div = document.createElement('div');
+        div.className = 'option';
+        div.dataset.id = opt.id;
+        div.innerText = `${opt.id}. ${opt.text}`;
+
+        if (Object.values(selectedMap).includes(opt.id)) {
+          div.classList.add('used');
+        }
+
+        div.addEventListener('click', () => selectOption(opt.id));
+        optionsWrap.appendChild(div);
+      });
+    }
+
+    function setActiveBlank(blank) {
+      blanks.forEach(b => b.classList.remove('active'));
+      activeBlank = blank;
+      if (blank) blank.classList.add('active');
+    }
+
+    blanks.forEach(blank => {
+      blank.addEventListener('click', () => setActiveBlank(blank));
+    });
+
+    function updateProgress() {
+      const count = Object.keys(selectedMap).length;
+      scoreText.innerText = `当前进度：${count} / 7`;
+    }
+
+    function resetBlankStyle(blank) {
+      blank.classList.remove('active');
+      blank.style.borderColor = '';
+      blank.style.background = '';
+      blank.style.color = '';
+    }
+
+    function selectOption(optionId) {
+      if (!activeBlank) {
+        showStatus('请先点击左侧一个空格，再选择代码。', false);
+        return;
+      }
+
+      if (Object.values(selectedMap).includes(optionId)) {
+        showStatus('这个代码片段已经被使用了。', false);
+        return;
+      }
+
+      const blankId = activeBlank.dataset.id;
+      const oldOptionId = selectedMap[blankId];
+      if (oldOptionId) {
+        delete selectedMap[blankId];
+      }
+
+      selectedMap[blankId] = optionId;
+      activeBlank.innerText = getOptionById(optionId).text;
+      activeBlank.classList.add('filled');
+      resetBlankStyle(activeBlank);
+      activeBlank = null;
+      renderOptions();
+      updateProgress();
+      hideStatus();
+    }
+
+    function clearCurrentBlank() {
+      if (!activeBlank) {
+        showStatus('请先选中一个要清空的空格。', false);
+        return;
+      }
+      const blankId = activeBlank.dataset.id;
+      delete selectedMap[blankId];
+      activeBlank.innerText = getBlankDefaultText(blankId);
+      activeBlank.classList.remove('filled');
+      resetBlankStyle(activeBlank);
+      renderOptions();
+      updateProgress();
+      showStatus('当前空格已清空。', true);
+    }
+
+    function resetAll() {
+      Object.keys(selectedMap).forEach(k => delete selectedMap[k]);
+      blanks.forEach(blank => {
+        const blankId = blank.dataset.id;
+        blank.innerText = getBlankDefaultText(blankId);
+        blank.classList.remove('filled', 'active');
+        blank.style.borderColor = '';
+        blank.style.background = '';
+        blank.style.color = '';
+      });
+      activeBlank = null;
+      renderOptions();
+      updateProgress();
+      hideStatus();
+    }
+
+    function checkAnswers() {
+      if (Object.keys(selectedMap).length < 7) {
+        showStatus('还有空格没有填完，请先完成全部 7 个空格。', false);
+        return;
+      }
+
+      let right = 0;
+      const wrongList = [];
+
+      blanks.forEach(blank => {
+        const blankId = blank.dataset.id;
+        const optionId = selectedMap[blankId];
+        const opt = getOptionById(optionId);
+
+        if (opt && opt.correctFor === blankId) {
+          right++;
+          blank.innerText = opt.text + '  ✔';
+          blank.style.borderColor = '#22c55e';
+          blank.style.background = '#dcfce7';
+          blank.style.color = '#166534';
+        } else {
+          wrongList.push(blankId);
+          blank.innerText = (opt ? opt.text : '未填写') + '  ✘';
+          blank.style.borderColor = '#ef4444';
+          blank.style.background = '#fee2e2';
+          blank.style.color = '#991b1b';
+        }
+      });
+
+      if (right === 7) {
+        showStatus('全部正确，太棒了！你已经正确补全了链队列版报数出局算法。', true);
+      } else {
+        let msg = `本次答对 ${right} / 7。<br><br><strong>填写错误的位置：</strong> `;
+        msg += wrongList.map(id => `第${id}空`).join('、');
+        msg += '。<br>绿色表示正确，红色表示错误。点击某个空格后可重新选择代码进行修改。';
+        showStatus(msg, false, true);
+      }
+    }
+
+    function showStatus(msg, success, isHtml = false) {
+      statusBox.style.display = 'block';
+      statusBox.className = 'status ' + (success ? 'ok' : 'bad');
+      if (isHtml) {
+        statusBox.innerHTML = msg;
+      } else {
+        statusBox.innerText = msg;
+      }
+    }
+
+    function hideStatus() {
+      statusBox.style.display = 'none';
+    }
+
+    clearCurrentBtn.addEventListener('click', clearCurrentBlank);
+    resetBtn.addEventListener('click', resetAll);
+    checkBtn.addEventListener('click', checkAnswers);
+
+    renderOptions();
+    updateProgress();
+  </script>
+</body>
+</html>
